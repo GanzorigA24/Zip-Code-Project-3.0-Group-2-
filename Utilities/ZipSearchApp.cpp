@@ -26,11 +26,17 @@ const std::string LOGICAL_DUMP_ARG = "-LD";
 // char state[3]; // Two-character state code + null terminator
 // double latitude; // Latitude coordinate
 // double longitude; // Longitude coordinate  
-
+/**
+ * @brief Default constructor
+ */
 ZipSearchApp::ZipSearchApp(){
 
 }
-
+/**
+ * @brief Constructor that loads a .zcb file immediately.
+ *
+ * @param file Name of the blocked file to load.
+ */
 ZipSearchApp::ZipSearchApp(const std::string& file){
     fileName = file;
     fileLoaded = true;
@@ -45,7 +51,9 @@ ZipSearchApp::ZipSearchApp(const std::string& file){
         std::cerr << "Failed to handle index for " << fileName << std::endl;
     }
 }
-
+/**
+ * @brief Loads a data file and initializes its index.
+ */
 void ZipSearchApp::setDataFile(const std::string& file){
     fileName = file;
     fileLoaded = true;
@@ -60,7 +68,16 @@ void ZipSearchApp::setDataFile(const std::string& file){
         std::cerr << "Failed to handle index for " << fileName << std::endl;
     }
 }
-
+/**
+ * @brief Main command-line processor.
+ *
+ * Handles:
+ *  - file loading
+ *  - add / remove / search
+ *  - dumps (physical/logical)
+ *
+ * @return true if commands executed successfully.
+ */
 bool ZipSearchApp::process(int argc, char* argv[]){
 
     if (argc <= 1) return false;
@@ -193,7 +210,9 @@ bool ZipSearchApp::process(int argc, char* argv[]){
 
 }
 
-
+/**
+ * @brief Searches the blocked file for a zip code.
+ */
 bool ZipSearchApp::search(uint32_t zip, uint32_t blockSize, uint32_t headerSize, ZipCodeRecord& outRecord){
     //**searches for a zip code in the blocked file */
     uint32_t rbn = blockIndexFile.findRBNForKey(zip);
@@ -213,7 +232,9 @@ bool ZipSearchApp::search(uint32_t zip, uint32_t blockSize, uint32_t headerSize,
     }
     return true;
 }
-
+/**
+ * @brief Adds a zip code to the blocked file.
+ */
 bool ZipSearchApp::add(const ZipCodeRecord zip, HeaderRecord& header){
     BlockBuffer blockBuffer;
     if(!blockBuffer.openFile(fileName, header.getHeaderSize()))
@@ -236,7 +257,9 @@ bool ZipSearchApp::add(const ZipCodeRecord zip, HeaderRecord& header){
 }
 
 
-
+/**
+ * @brief Removes a zip code from the blocked file.
+ */
 bool ZipSearchApp::remove(uint32_t zip, HeaderRecord& header){
     
     //**checks if the zip code exists in the blocked file */
@@ -296,7 +319,9 @@ bool ZipSearchApp::remove(uint32_t zip, HeaderRecord& header){
     return true;
 }
 
-
+/**
+ * @brief Handles index creation or loading depending on stale flag.
+ */
 bool ZipSearchApp::indexHandler(const HeaderRecord& header){
     const uint32_t blockSize = header.getBlockSize();
     const uint32_t headerSize = header.getHeaderSize();

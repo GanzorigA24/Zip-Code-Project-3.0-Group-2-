@@ -1,3 +1,7 @@
+/**
+ * @file DataManager.cpp
+ * @brief Implements state-level geographic extreme calculations for ZipCodeRecord data.
+ */
 // DataManager.cpp
 #include "DataManager.h"
 #include "ZipCodeRecord.h"
@@ -5,6 +9,11 @@
 #include <map>
 #include <iostream>
 
+/**
+ * @brief Updates the extreme ZIP code records (east/west/north/south) for a state.
+ * @param ex Reference to the Extremes structure to update.
+ * @param rec The current ZipCodeRecord being processed.
+ */
 void DataManager::updateExtremes(Extremes& ex, const ZipCodeRecord& rec) 
 {
     if (!ex.initialized) 
@@ -21,7 +30,10 @@ void DataManager::updateExtremes(Extremes& ex, const ZipCodeRecord& rec)
     if (rec.isNorthOf(ex.northernmost)) ex.northernmost = rec;
     if (rec.isSouthOf(ex.southernmost)) ex.southernmost = rec;
 }
-
+/**
+ * @brief Processes a single ZipCodeRecord and updates the state’s extremes.
+ * @param rec The record to process.
+ */
 void DataManager::processRecord(const ZipCodeRecord& rec) 
 {
     const char* st = rec.getState();
@@ -33,7 +45,12 @@ void DataManager::processRecord(const ZipCodeRecord& rec)
     Extremes& ex = stateExtremes_[std::string(st)];
     updateExtremes(ex, rec);
 }
-
+/**
+ * @brief Reads and processes all records from a CSV file.
+ * @param csvPath Path to the CSV file.
+ * @return Number of processed records.
+ * @throws std::runtime_error if no valid records processed.
+ */
 std::size_t DataManager::processFromCsv(const std::string& csvPath) 
 {
     stateExtremes_.clear();
@@ -73,7 +90,12 @@ std::size_t DataManager::processFromCsv(const std::string& csvPath)
     }
     return processed;
 }
-
+/**
+ * @brief Reads length-indicated (.zcd) file format and processes ZIP records.
+ * @param zcdPath Path to the .zcd file.
+ * @return Number of processed records.
+ * @throws std::runtime_error if header or data cannot be processed.
+ */
 std::size_t DataManager::processFromLengthIndicated(const std::string& zcdPath) 
 {
     stateExtremes_.clear();
@@ -116,7 +138,10 @@ std::size_t DataManager::processFromLengthIndicated(const std::string& zcdPath)
     }
     return processed;
 }
-
+/**
+ * @brief Prints a summary table of statewide geographic extremes.
+ * @param os Output stream to print to.
+ */
 void DataManager::printTable(std::ostream& os) const 
 {
     os << "State, EasternmostZIP, WesternmostZIP, NorthernmostZIP, SouthernmostZIP\n";
@@ -134,7 +159,10 @@ void DataManager::printTable(std::ostream& os) const
            << ex.southernmost.getZipCode() << "\n";
     }
 }
-
+/**
+ * @brief Generates a deterministic signature string for verifying dataset equivalence.
+ * @return A multi-line signature string.
+ */
 std::string DataManager::signature() const 
 {
     std::ostringstream oss;
@@ -152,28 +180,41 @@ std::string DataManager::signature() const
     }
     return oss.str();
 }
-
+/**
+ * @brief Convenience method: generate signature directly from CSV.
+ */
 std::string DataManager::signatureFromCsv(const std::string& csvPath) 
 {
     DataManager mgr;
     mgr.processFromCsv(csvPath);
     return mgr.signature();
 }
-
+/**
+ * @brief Convenience method: generate signature directly from .zcd file.
+ */
 std::string DataManager::signatureFromLengthIndicated(const std::string& zcdPath) 
 {
     DataManager mgr;
     mgr.processFromLengthIndicated(zcdPath);
     return mgr.signature();
 }
-
+/**
+ * @brief Convenience method: generate signature from blocked sequence (.zcb) file.
+ */
 std::string DataManager::signatureFromBlockedSequence(const std::string& zcbPath)
 {
     DataManager mgr;
     mgr.processFromBlockedSequence(zcbPath);
     return mgr.signature();
 }
-
+/**
+ * @brief Compares signatures from two files to confirm identical results.
+ * @param fileA First file path.
+ * @param fileB Second file path.
+ * @param fileAType 0=CSV, 1=ZCD, 2=ZCB.
+ * @param fileBType 0=CSV, 1=ZCD, 2=ZCB.
+ * @return true if both datasets produce identical signatures.
+ */
 bool DataManager::verifyIdenticalResults(const std::string& fileA,
                                          const std::string& fileB,
                                          const uint8_t fileAType,
@@ -231,7 +272,11 @@ bool DataManager::verifyIdenticalResults(const std::string& fileA,
     }
     return sigA == sigB;
 }
-
+/**
+ * @brief Processes ZIP code data from a blocked sequence-set (.zcb) file.
+ * @param inFile Path to the .zcb file.
+ * @return Number of processed records.
+ */
 std::size_t DataManager::processFromBlockedSequence(const std::string& inFile)
 {
     stateExtremes_.clear();

@@ -1,3 +1,9 @@
+/**
+ * @file BlockIndexFile.h
+ * @brief Declares the BlockIndexFile class used to manage the simple primary key index
+ *        for the blocked sequence set (BSS) structure.
+ */
+
 #ifndef BLOCK_INDEX_FILE_H
 #define BLOCK_INDEX_FILE_H
 
@@ -7,6 +13,17 @@
 #include <fstream>
 #include <vector>
 
+
+/**
+ * @struct IndexEntry
+ * @brief Represents a single entry in the simple primary key index.
+ *
+ * Each entry stores:
+ *  - key:        Highest Zip Code key in the corresponding block
+ *  - recordRBN:  RBN of the block containing the key
+ *  - previousRBN: Previous index entry (optional)
+ *  - nextRBN:     Next index entry (optional)
+ */
 struct  IndexEntry
 {
     uint32_t key; // The key for the index entry
@@ -15,6 +32,16 @@ struct  IndexEntry
     uint32_t nextRBN; //next RBN
 };
 
+/**
+ * @class BlockIndexFile
+ * @brief Manages creation, reading, writing, and searching of the simple primary key index.
+ *
+ * This class supports:
+ *  - Loading the index from a blocked sequence set
+ *  - Writing the index to a file
+ *  - Reading the index back into memory
+ *  - Searching for a block by Zip Code
+ */
 class BlockIndexFile
 {
 public:

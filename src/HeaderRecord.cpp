@@ -1,14 +1,47 @@
+/**
+ * @file HeaderRecord.cpp
+ * @brief Implements serialization/deserialization and getters/setters
+ *        for the header metadata used in blocked sequence set files.
+ */
 #include "HeaderRecord.h"
 
-
+/**
+ * @brief Default constructor for HeaderRecord.
+ */
 HeaderRecord::HeaderRecord()
 {
 }
+/**
+ * @brief Destructor for HeaderRecord.
+ */
 
 HeaderRecord::~HeaderRecord()
 {
 }
 
+/**
+ * @brief Serialize the header into a binary vector<uint8_t>.
+ *
+ * The header layout includes:
+ *  - file structure ID (4 bytes)
+ *  - version (2 bytes)
+ *  - headerSize placeholder (4 bytes, filled later)
+ *  - size format type (1 byte)
+ *  - block size (4 bytes)
+ *  - min block size (2 bytes)
+ *  - index filename length + name
+ *  - index schema length + schema
+ *  - record count (4 bytes)
+ *  - block count (4 bytes)
+ *  - field count (2 bytes)
+ *  - each field definition (name length, name, type)
+ *  - primary key field (1 byte)
+ *  - avail list RBN (4 bytes)
+ *  - sequence set RBN (4 bytes)
+ *  - stale flag (1 byte)
+ *
+ * @return std::vector<uint8_t> Serialized header bytes.
+ */
 std::vector<uint8_t> HeaderRecord::serialize() const
 {
 /*
@@ -175,7 +208,11 @@ std::vector<uint8_t> HeaderRecord::serialize() const
 
     return data;
 }
-
+/**
+ * @brief Deserialize binary data into a HeaderRecord structure.
+ * @param data Pointer to binary header bytes.
+ * @return HeaderRecord Populated header object.
+ */
 HeaderRecord HeaderRecord::deserialize(const uint8_t* data)
 {
    HeaderRecord header;

@@ -1,20 +1,35 @@
+/**
+ * @file BlockBuffer.cpp
+ * @brief Implements block-level operations for the Blocked Sequence Set (BSS).
+ */
 #include "BlockBuffer.h"
 #include "RecordBuffer.h"
 #include "ZipCodeRecord.h"
+#include <cstring>
 
+/**
+ * @brief Constructor: initializes counters and states.
+ */
 // Simple constructor / destructor to initialize state
 BlockBuffer::BlockBuffer()
     : recordsProcessed(0), blocksProcessed(0), lastError(), errorState(false),
       mergeOccurred(false), splitOccurred(false), recordBuffer()
 {
 }
-
+/**
+ * @brief Destructor: closes the file and prints last error.
+ */
 BlockBuffer::~BlockBuffer()
 {
     if (blockFile.is_open()) blockFile.close();
     std::cout << getLastError() << std::endl;
 }
-
+/**
+ * @brief Opens the BSS file and seeks past header.
+ * @param filename Name of file to open.
+ * @param headerSize Size of header region.
+ * @return true if opened successfully.
+ */
 bool BlockBuffer::openFile(const std::string& filename, const size_t headerSize){
     blockFile.open(filename, std::ios::binary | std::ios::in | std::ios::out);
     if (!blockFile) { //if file couldn't open set error
@@ -26,15 +41,29 @@ bool BlockBuffer::openFile(const std::string& filename, const size_t headerSize)
 
     return true;
 }
-
+/**
+ * @brief Checks whether more data can be read.
+ * @return true if file is valid for reading.
+ */
 bool BlockBuffer::hasMoreData() const{
     return blockFile.is_open() && !blockFile.eof() && !errorState;
 }
-
+/**
+ * @brief Checks whether an error occurred.
+ * @return true if an error was set.
+ */
 bool BlockBuffer::hasError() const{
     return errorState;
 }
-
+/**
+ * @brief Reads a record with a specific zip code from a block.
+ * @param rbn Target block RBN.
+ * @param zipCode Key to search for.
+ * @param blockSize Size of each block.
+ * @param headerSize Size of file header.
+ * @param outRecord Output: found record.
+ * @return true if record found.
+ */
 bool BlockBuffer::readRecordAtRBN(const uint32_t rbn, const uint32_t zipCode, const uint32_t blockSize, const size_t headerSize, ZipCodeRecord& outRecord)
 {
     
@@ -53,7 +82,16 @@ bool BlockBuffer::readRecordAtRBN(const uint32_t rbn, const uint32_t zipCode, co
     } 
     return false;
 }
-
+/**
+ * @brief Removes a record by zip code and handles merges/borrows.
+ * @param rbn Block number.
+ * @param minBlockSize Minimum allowed block size.
+ * @param availListRBN Avail list head (updated).
+ * @param zipCode Zip to remove.
+ * @param blockSize Size of block.
+ * @param headerSize File header size.
+ * @return true if removed.
+ */
 bool BlockBuffer::removeRecordAtRBN(const uint32_t rbn, const uint16_t minBlockSize, uint32_t& availListRBN, const uint32_t zipCode, const uint32_t blockSize, const size_t headerSize)
 {
     ActiveBlock block = loadActiveBlockAtRBN(rbn, blockSize, headerSize); // Load block at rbn
@@ -189,7 +227,16 @@ bool BlockBuffer::removeRecordAtRBN(const uint32_t rbn, const uint16_t minBlockS
         return writeActiveBlockAtRBN(rbn, blockSize, headerSize, block);
     }
 }
-
+/**
+ * @brief Adds record to block or performs split if required.
+ * @param rbn Block number.
+ * @param blockSize Size of block.
+ * @param availListRBN Head of avail list (updated).
+ * @param record Record to insert.
+ * @param headerSize Header offset.
+ * @param blockCount Updated block count.
+ * @return true if added.
+ */
 bool BlockBuffer::addRecord(const uint32_t rbn, const uint32_t blockSize, uint32_t& availListRBN, 
                             const ZipCodeRecord& record, const size_t headerSize, uint32_t& blockCount)
 {
@@ -309,17 +356,23 @@ bool BlockBuffer::addRecord(const uint32_t rbn, const uint32_t blockSize, uint32
     return (writeActiveBlockAtRBN(rbn, blockSize, headerSize, block) && 
             writeActiveBlockAtRBN(newRBN, blockSize, headerSize, splitBlock));
 }
-
+/**
+ * @brief Returns true if a merge occurred.
+ */
 bool BlockBuffer::getMergeOccurred() const
 {
     return mergeOccurred;
 }
-
+/**
+ * @brief Returns true if split occurred.
+ */
 bool BlockBuffer::getSplitOccurred() const
 {
     return splitOccurred;
 }
-
+/**
+ * @brief Returns true if split occurred.
+ */
 bool BlockBuffer::writeActiveBlockAtRBN(const uint32_t rbn, const uint32_t blockSize, const size_t headerSize, const ActiveBlock& block)
 {
     if(!blockFile.is_open())
@@ -351,7 +404,9 @@ bool BlockBuffer::writeActiveBlockAtRBN(const uint32_t rbn, const uint32_t block
     }
     return blockFile.good();
 }
-
+/**
+ * @brief Writes an avail block to file.
+ */
 bool BlockBuffer::writeAvailBlockAtRBN(const uint32_t rbn, const uint32_t blockSize,
                                        const size_t headerSize, const AvailBlock& block)
 {
@@ -382,7 +437,9 @@ bool BlockBuffer::writeAvailBlockAtRBN(const uint32_t rbn, const uint32_t blockS
 
     return blockFile.good();
 }
-
+/**
+ * @brief Frees a block and adds it to the avail list.
+ */
 void BlockBuffer::freeBlock(const uint32_t rbn, uint32_t& availListRBN,
                             const uint32_t blockSize, const size_t headerSize)
 {
@@ -397,19 +454,27 @@ void BlockBuffer::freeBlock(const uint32_t rbn, uint32_t& availListRBN,
     // Update the avail list head to point to this newly freed block
     availListRBN = rbn;
 }
-
+/**
+ * @brief Returns last error message.
+ */
 const std::string& BlockBuffer::getLastError() const{
     return lastError;
 }
-
+/**
+ * @brief Returns current file pointer.
+ */
 size_t BlockBuffer::getMemoryOffset(){
     return blockFile.tellg();
 }
-
+/**
+ * @brief Closes the file.
+ */
 void BlockBuffer::closeFile(){
     blockFile.close(); // close the file
 }
-
+/**
+ * @brief Dumps blocks in physical RBN order.
+ */
 void BlockBuffer::dumpPhysicalOrder(std::ostream& out, uint32_t sequenceSetHead,
                                    uint32_t availHead, uint32_t blockCount,
                                    uint32_t blockSize, size_t headerSize)
@@ -435,7 +500,9 @@ void BlockBuffer::dumpPhysicalOrder(std::ostream& out, uint32_t sequenceSetHead,
         out << block.succeedingRBN << "\n";  // Succeeding RBN
     }
 }
-
+/**
+ * @brief Dumps blocks in logical (linked) order.
+ */
 void BlockBuffer::dumpLogicalOrder(std::ostream& out, uint32_t sequenceSetHead,
                                   uint32_t availHead, uint32_t blockSize,
                                   size_t headerSize)
@@ -470,22 +537,30 @@ void BlockBuffer::dumpLogicalOrder(std::ostream& out, uint32_t sequenceSetHead,
         currentRBN = availBlock.succeedingRBN;
     }
 }
-
+/**
+ * @brief Returns count of processed records.
+ */
 uint32_t BlockBuffer::getRecordsProcessed() const
 {
     return recordsProcessed;
 }
-
+/**
+ * @brief Returns count of processed blocks.
+ */
 uint32_t BlockBuffer::getBlocksProcessed() const
 {
     return blocksProcessed;
 }
-
+/**
+ * @brief Sets internal error message.
+ */
 void BlockBuffer::setError(const std::string& message){
     errorState = true;//set error state to true
     lastError = message;//set error message
 }
-
+/**
+ * @brief Loads an active block from disk.
+ */
 ActiveBlock BlockBuffer::loadActiveBlockAtRBN(const uint32_t rbn, const uint32_t blockSize, const size_t headerSize){
     ActiveBlock block;
     if (!blockFile.is_open()) 
@@ -546,7 +621,9 @@ ActiveBlock BlockBuffer::loadActiveBlockAtRBN(const uint32_t rbn, const uint32_t
 
     return block;
 }
-
+/**
+ * @brief Borrows records from preceding block when underfull.
+ */
 bool BlockBuffer::tryBorrowFromPreceding(ActiveBlock& block, ActiveBlock& precedingBlock,
                                         std::vector<ZipCodeRecord>& records,
                                         std::vector<ZipCodeRecord>& precedingRecords,
@@ -597,7 +674,9 @@ bool BlockBuffer::tryBorrowFromPreceding(ActiveBlock& block, ActiveBlock& preced
     return (writeActiveBlockAtRBN(rbn, blockSize, headerSize, block) && 
             writeActiveBlockAtRBN(block.precedingRBN, blockSize, headerSize, precedingBlock));
 }
-
+/**
+ * @brief Borrows records from succeeding block when underfull.
+ */
 bool BlockBuffer::tryBorrowFromSucceeding(ActiveBlock& block, ActiveBlock& succeedingBlock,
                                          std::vector<ZipCodeRecord>& records,
                                          std::vector<ZipCodeRecord>& succeedingRecords,
@@ -648,7 +727,9 @@ bool BlockBuffer::tryBorrowFromSucceeding(ActiveBlock& block, ActiveBlock& succe
     return (writeActiveBlockAtRBN(rbn, blockSize, headerSize, block) && 
             writeActiveBlockAtRBN(block.succeedingRBN, blockSize, headerSize, succeedingBlock));
 }
-
+/**
+ * @brief Allocates a new block, either from avail list or as new block.
+ */
 uint32_t BlockBuffer::allocateBlock(uint32_t& availListRBN, uint32_t& blockCount, 
                                     const uint32_t blockSize, const size_t headerSize) 
 {
@@ -704,11 +785,16 @@ AvailBlock BlockBuffer::loadAvailBlockAtRBN(const uint32_t rbn, const uint32_t b
     return block;
 }
 
+/**
+ * @brief Resets merge flag.
+ */
 void BlockBuffer::resetMerge()
 {
     this->mergeOccurred = false;
 }
-
+/**
+ * @brief Resets split flag.
+ */
 void BlockBuffer::resetSplit()
 {
     this->splitOccurred = false;

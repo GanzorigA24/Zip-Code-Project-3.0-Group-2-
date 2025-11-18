@@ -15,6 +15,14 @@
  * @date 2025-10-12
  */
 
+ /**
+ * @brief Builds the primary key index from a length-indicated data file.
+ *
+ * Reads each ZipCodeRecord, retrieves the file offset, and inserts it into the
+ * secondary index (keyed by zip) and the primary index (linked list of offsets).
+ *
+ * @param buffer CSVBuffer already opened in length-indicated mode.
+ */
 void PrimaryKeyIndex::createFromDataFile(CSVBuffer& buffer)
 {
     ZipCodeRecord record;
@@ -30,7 +38,18 @@ void PrimaryKeyIndex::createFromDataFile(CSVBuffer& buffer)
         count++;
     }
 }
-
+/**
+ * @brief Writes the primary/secondary index to a binary file.
+ *
+ * Format:
+ *    [secCount]
+ *    secCount × { zip, arrayIndex }
+ *    [primCount]
+ *    primCount × { offset, nextIndex }
+ *
+ * @param filename Output file path.
+ * @return true if write succeeded.
+ */
 bool PrimaryKeyIndex::write(const std::string& filename)
 {
     std::ofstream out(filename, std::ios::binary);
@@ -61,7 +80,12 @@ bool PrimaryKeyIndex::write(const std::string& filename)
     out.close();
     return true;
 }
-
+/**
+ * @brief Reads a previously written primary key index from binary file.
+ *
+ * @param filename Path to index file.
+ * @return true if index loaded successfully.
+ */
 bool PrimaryKeyIndex::read(const std::string& filename)
 {
     std::ifstream in(filename, std::ios::binary);
@@ -100,7 +124,12 @@ bool PrimaryKeyIndex::read(const std::string& filename)
 
     return true;
 }
-
+/**
+ * @brief Finds all length-indicated file offsets that match the given zip code.
+ *
+ * @param zip The zip code to search.
+ * @return std::vector<size_t> All matching memory offsets.
+ */
 std::vector<size_t> PrimaryKeyIndex::find(uint32_t zip) const
 {
     std::vector<size_t> addresses;
@@ -118,11 +147,24 @@ std::vector<size_t> PrimaryKeyIndex::find(uint32_t zip) const
     }
     return addresses;
 }
-
+/**
+ * @brief Returns true if a zip code exists in the secondary index.
+ *
+ * @param zip Zip code to check.
+ * @return true if zip is found.
+ */
 bool PrimaryKeyIndex::contains(const uint32_t zip) const{
     return (secondaryContains(zip) != -1);
 }
-
+/**
+ * @brief Handles insertion into both secondary and primary lists.
+ *
+ * If the zip does not exist yet, it is inserted (sorted) into secondaryEntries.
+ * Then its offset is appended into the primaryEntries chain.
+ *
+ * @param zipRecord Parsed ZipCodeRecord.
+ * @param memoryOffset Length-indicated offset for this record.
+ */
 void PrimaryKeyIndex::listAddManager(const ZipCodeRecord& zipRecord, const size_t& memoryOffset)
 {
     SecondaryIndexEntry sEntry;
@@ -141,7 +183,12 @@ void PrimaryKeyIndex::listAddManager(const ZipCodeRecord& zipRecord, const size_
     pEntry.nextIndex = -1;
     addPrimary(secondaryEntries[sIndex], pEntry);
 }
-
+/**
+ * @brief Binary search in secondary index.
+ *
+ * @param zip Key to search.
+ * @return index of entry, or -1 if not found.
+ */
 int PrimaryKeyIndex::secondaryContains(const uint32_t zip) const{
     if (secondaryEntries.size() == 0) return -1; //if list is empty not found
     int left = 0;
@@ -163,7 +210,13 @@ int PrimaryKeyIndex::secondaryContains(const uint32_t zip) const{
     }
     return -1; // not found
 }
-
+/**
+ * @brief Inserts a new SecondaryIndexEntry into the vector while maintaining
+ *        sorted order.
+ *
+ * @param entry The secondary entry to insert.
+ * @return index where entry was inserted.
+ */
 int PrimaryKeyIndex::addSecondarySorted(const SecondaryIndexEntry& entry){
     int size = secondaryEntries.size();
     if (size == 0){ //if empty add to list
@@ -183,7 +236,16 @@ int PrimaryKeyIndex::addSecondarySorted(const SecondaryIndexEntry& entry){
     secondaryEntries.push_back(entry);
     return size;
 }
-
+/**
+ * @brief Adds a new primary entry onto the chain associated with a secondary entry.
+ *
+ * If chain is empty, this becomes the head.
+ * Otherwise, it is appended to the end of the linked list.
+ *
+ * @param sEntry Secondary entry (chain manager).
+ * @param pEntry Primary entry (offset + nextIndex).
+ * @return index where the primary entry was inserted.
+ */
 int PrimaryKeyIndex::addPrimary(SecondaryIndexEntry& sEntry, const PrimaryIndexEntry& pEntry){
     int size = primaryEntries.size();
     if (size == 0 || sEntry.arrayIndex == -1){ //if list is empty or secondary index chain hasn't started push back and update sEntry

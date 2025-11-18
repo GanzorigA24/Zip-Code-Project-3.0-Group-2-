@@ -13,15 +13,37 @@
 #include <cstring>
 #include <vector>
 
+
+/**
+ * @class ZipSearchApp
+ * @brief High-level application wrapper for interacting with blocked zip code files.
+ *
+ * Provides:
+ *   - File loading
+ *   - Zip search
+ *   - Zip add/remove
+ *   - Dump generation
+ *   - Command-line argument processing
+ */
 class ZipSearchApp {
 public:
     
 
-
+ /**
+     * @brief Default constructor.
+     */
     ZipSearchApp();
-
+  /**
+     * @brief Constructs and initializes the app with a given data file.
+     *
+     * @param file The path to a .zcb blocked sequence set file.
+     */
     ZipSearchApp(const std::string& file);
-
+ /**
+     * @brief Sets the data file and loads its index/header information.
+     *
+     * @param file The path to a .zcb file.
+     */
     void setDataFile(const std::string& file);
 
     /**

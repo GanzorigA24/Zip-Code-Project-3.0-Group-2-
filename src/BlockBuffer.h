@@ -1,3 +1,8 @@
+/**
+ * @file BlockBuffer.h
+ * @brief Declares the BlockBuffer class used for managing blocked sequence set operations.
+ */
+
 #ifndef BLOCK_BUFFER_H
 #define BLOCK_BUFFER_H
 

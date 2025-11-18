@@ -3,15 +3,36 @@
 #include <cstring>
 
 
+
+/**
+ * @brief Default constructor.
+ */
 RecordBuffer::RecordBuffer(){
     // :)
 }
 
-
+/**
+ * @brief Destructor.
+ */
 RecordBuffer::~RecordBuffer(){
 
 }
-
+/**
+ * @brief Unpacks an active block into a vector of ZipCodeRecord objects.
+ *
+ * @details
+ *  Reads records of the format:
+ *      [4-byte length prefix][CSV string]
+ *
+ *  Stops when:
+ *    - Reaches '\xFF' padding
+ *    - Encountering an invalid length
+ *    - Reaching end of block
+ *
+ * @param blockData Raw block bytes (minus block metadata).
+ * @param records Output vector of records parsed.
+ * @return true if at least one record was unpacked; false on format error.
+ */
 bool RecordBuffer::unpackBlock(const std::vector<char>& blockData, std::vector<ZipCodeRecord>& records)
 {
     records.clear();
@@ -54,7 +75,20 @@ bool RecordBuffer::unpackBlock(const std::vector<char>& blockData, std::vector<Z
     }
     return true;
 }
-
+/**
+ * @brief Packs records into length-indicated format inside a block.
+ *
+ * @details
+ * Format written:
+ *      [4-byte length][CSV string]
+ *
+ * This method ensures the resulting block does not exceed blockSize.
+ *
+ * @param records Vector of ZipCodeRecord objects to pack.
+ * @param blockData Output buffer containing the packed bytes.
+ * @param blockSize Maximum allowed block size.
+ * @return true on success; false if block would overflow.
+ */
 bool RecordBuffer::packBlock(const std::vector<ZipCodeRecord>& records, std::vector<char>& blockData, const uint32_t blockSize)
 {
     blockData.clear();
@@ -89,7 +123,13 @@ bool RecordBuffer::packBlock(const std::vector<ZipCodeRecord>& records, std::vec
     }
     return true;
 }
-
+/**
+ * @brief Parses a CSV string and converts it to a ZipCodeRecord.
+ *
+ * @param recordStr Raw CSV text from block.
+ * @param record Output record.
+ * @return true if valid.
+ */
 bool RecordBuffer::parseZipCodeRecord(const std::string& recordStr, ZipCodeRecord& record)
 {
     std::vector<std::string> fields;
@@ -103,7 +143,19 @@ bool RecordBuffer::parseZipCodeRecord(const std::string& recordStr, ZipCodeRecor
     }
     return fieldsToRecord(fields, record);
 }
-
+/**
+ * @brief Converts parsed CSV fields into a ZipCodeRecord.
+ *
+ * Expected format:
+ *  0 ZipCode
+ *  1 City
+ *  2 State
+ *  3 County
+ *  4 Latitude
+ *  5 Longitude
+ *
+ * @return true if valid and converted.
+ */
 bool RecordBuffer::fieldsToRecord(const std::vector<std::string>& fields, ZipCodeRecord& record)
 {
     if (fields.size() != EXPECTED_FIELD_COUNT) 
@@ -150,7 +202,9 @@ bool RecordBuffer::fieldsToRecord(const std::vector<std::string>& fields, ZipCod
     
     return true;
 }
-
+/**
+ * @brief Validates unsigned 32-bit integer strings.
+ */
 bool RecordBuffer::isValidUInt32(const std::string& str) const
 {
     if (str.empty()) return false;
@@ -166,7 +220,9 @@ bool RecordBuffer::isValidUInt32(const std::string& str) const
         return false;
     }
 }
-
+/**
+ * @brief Validates double strings.
+ */
 bool RecordBuffer::isValidDouble(const std::string& str) const
 {
     if (str.empty()) return false;
@@ -181,18 +237,24 @@ bool RecordBuffer::isValidDouble(const std::string& str) const
         return false;
     }
 }
-
+/**
+ * @brief Returns whether the buffer is currently in an error state.
+ */
 bool RecordBuffer::hasError() const
 {
     return errorState;
 }
-
+/**
+ * @brief Sets internal error state and stores message.
+ */
 void RecordBuffer::setError(const std::string& message)
 {
     errorState = true;
     lastError = message;
 }
-
+/**
+ * @brief Trim whitespace from both sides of a string.
+ */
 void RecordBuffer::trimString(std::string& str)
 {
     // Remove leading whitespace
@@ -207,7 +269,9 @@ void RecordBuffer::trimString(std::string& str)
         return !std::isspace(ch);
     }).base(), str.end());
 }
-
+/**
+ * @brief Returns the stored error message.
+ */
 std::string RecordBuffer::getLastError() const
 {
     return lastError;

@@ -1,3 +1,7 @@
+/**
+ * @file BlockIndexFile.cpp
+ * @brief Implements a simple primary key index for the blocked sequence set.
+ */
 #include "BlockIndexFile.h"
 #include <fstream>
 #include <iostream>
@@ -5,13 +9,25 @@
 #include <algorithm>
 
 const std::string ENDOFFILE = "|";
-
+/**
+ * @brief Default constructor.
+ */
 BlockIndexFile::BlockIndexFile(){    
 }
-
+/**
+ * @brief Destructor.
+ */
 BlockIndexFile::~BlockIndexFile(){    
 }
-
+/**
+ * @brief Creates an in-memory simple index (highest key per block).
+ *
+ * @param zcbFilePath Path to the blocked sequence set file (.zcb).
+ * @param blockSize Size of each block.
+ * @param headerSize Size of the header record.
+ * @param sequenceSetHead RBN of the first active block.
+ * @return true if created successfully, false otherwise.
+ */
 bool BlockIndexFile::createIndexFromBlockedFile(const std::string& zcbFilePath,
                                                uint32_t blockSize,
                                                size_t headerSize,
@@ -55,7 +71,10 @@ bool BlockIndexFile::createIndexFromBlockedFile(const std::string& zcbFilePath,
     blockBuffer.closeFile();
     return true;
 }
-
+/**
+ * @brief Inserts an index entry into the sorted vector.
+ * @param entry Index entry to add.
+ */
 void BlockIndexFile::addIndexEntry(const IndexEntry& entry){
     if(indexEntries.empty()){
         indexEntries.push_back(entry);
@@ -70,6 +89,15 @@ void BlockIndexFile::addIndexEntry(const IndexEntry& entry){
     }
 }
 
+/**
+ * @brief Writes the index to a file in plain-text format.
+ *
+ * Format example:
+ * { key rbn prev next }  ...  |
+ *
+ * @param filename Output file path.
+ * @return true if write succeeded.
+ */
 
 bool BlockIndexFile::write(const std::string& filename){
     std::ofstream file;
@@ -89,7 +117,12 @@ bool BlockIndexFile::write(const std::string& filename){
 
     return true;
 }
-
+/**
+ * @brief Reads a simple index from a file.
+ *
+ * @param filename Index file to read.
+ * @return true if successfully read.
+ */
 bool BlockIndexFile::read(const std::string& filename){
     std::ifstream file;
     file.open(filename, std::ios::in);
@@ -120,7 +153,12 @@ bool BlockIndexFile::read(const std::string& filename){
     return true;
 }
 
-
+/**
+ * @brief Finds the RBN of the block whose highest key >= zipCode.
+ *
+ * @param zipCode Lookup key.
+ * @return RBN of the block, or -1 if none found.
+ */
 uint32_t BlockIndexFile::findRBNForKey(const uint32_t zipCode) const
 {
     for(const auto& index : indexEntries)
